@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sociair Link Builder</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  /* subtle dotted backdrop */
+  .grid-bg {
+    background-image: radial-gradient(rgba(148,163,184,0.18) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .url-scroll::-webkit-scrollbar { height: 6px; }
+  .url-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+</style>
+</head>
+<body class="grid-bg min-h-screen bg-slate-50 text-slate-900">
+
+  <div class="mx-auto max-w-3xl px-5 py-10 sm:py-14">
+
+    <!-- Header -->
+    <header class="mb-8">
+      <div class="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-200">
+        <span class="h-1.5 w-1.5 rounded-full bg-blue-600"></span>
+        Sociair integration · demo
+      </div>
+      <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Link Builder</h1>
+      <p class="mt-2 max-w-xl text-slate-600">
+        Enter a tenant and a customer's mobile number. The number is Base64-encoded and built into the
+        three ready-to-use redirection links below.
+      </p>
+    </header>
+
+    <!-- Builder -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <!-- Tenant -->
+        <div>
+          <label for="tenant" class="block text-sm font-medium text-slate-700">Tenant</label>
+          <div class="mt-1.5 flex rounded-lg ring-1 ring-inset ring-slate-300 focus-within:ring-2 focus-within:ring-blue-600">
+            <input id="tenant" type="text" value="bank" autocomplete="off"
+              class="mono w-full rounded-l-lg border-0 bg-transparent px-3 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none" />
+            <span class="mono inline-flex items-center rounded-r-lg bg-slate-50 px-3 text-sm text-slate-500 border-l border-slate-200">.sociair.io</span>
+          </div>
+        </div>
+        <!-- Number -->
+        <div>
+          <label for="number" class="block text-sm font-medium text-slate-700">Mobile number</label>
+          <input id="number" type="text" inputmode="tel" value="9843348818" autocomplete="off" placeholder="e.g. 9843348818"
+            class="mono mt-1.5 w-full rounded-lg border-0 px-3 py-2.5 text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-600 focus:outline-none" />
+        </div>
+      </div>
+
+      <!-- Encoded readout -->
+      <div class="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-slate-900 px-4 py-3 text-sm">
+        <span class="text-slate-400">Base64</span>
+        <span class="text-slate-500">→</span>
+        <code id="encoded" class="mono font-medium text-emerald-300 break-all">OTg0MzM0ODgxOA==</code>
+      </div>
+      <p id="warn" class="mt-2 hidden text-sm text-amber-600">Enter a mobile number to generate links.</p>
+    </section>
+
+    <!-- Modes -->
+    <section class="mt-6 space-y-4" id="modes"></section>
+
+    <footer class="mt-10 text-center text-xs text-slate-400">
+      Links work when a customer with this number exists in the tenant, and the viewer is logged in.
+    </footer>
+  </div>
+
+<script>
+  const tenantEl  = document.getElementById('tenant');
+  const numberEl  = document.getElementById('number');
+  const encodedEl = document.getElementById('encoded');
+  const warnEl    = document.getElementById('warn');
+  const modesEl   = document.getElementById('modes');
+
+  const MODES = [
+    {
+      n: '1',
+      title: 'Call from home page',
+      desc: 'Stays on the home page and starts the call immediately — no detail view.',
+      params: { action: 'call', detail: 'false' },
+      accent: 'text-rose-700 bg-rose-50 ring-rose-200',
+      cta: 'Call customer',
+    },
+    {
+      n: '2',
+      title: 'Open detail & call',
+      desc: 'Opens the customer detail page and starts the call at the same time.',
+      params: { action: 'call' },
+      accent: 'text-blue-700 bg-blue-50 ring-blue-200',
+      cta: 'Open & call',
+    },
+    {
+      n: '3',
+      title: 'View detail only',
+      desc: 'Opens the customer detail page. No call is placed.',
+      params: {},
+      accent: 'text-slate-700 bg-slate-100 ring-slate-200',
+      cta: 'View in Sociair',
+    },
+  ];
+
+  // build static card shells once
+  modesEl.innerHTML = MODES.map((m, i) => `
+    <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="mono inline-flex h-8 w-8 items-center justify-center rounded-lg text-sm font-semibold ring-1 ring-inset ${m.accent}">${m.n}</span>
+          <div>
+            <h2 class="font-semibold leading-tight">${m.title}</h2>
+            <p class="text-sm text-slate-500">${m.desc}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 flex items-stretch gap-2">
+        <div class="url-scroll min-w-0 flex-1 overflow-x-auto rounded-lg bg-slate-50 px-3 py-2.5 ring-1 ring-inset ring-slate-200">
+          <code class="mono whitespace-nowrap text-[13px] text-slate-700" data-url="${i}"></code>
+        </div>
+      </div>
+
+      <div class="mt-3 flex flex-wrap gap-2">
+        <a data-open="${i}" target="_blank" rel="noopener"
+           class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2">
+           ${m.cta}
+           <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"/><path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z"/></svg>
+        </a>
+        <button data-copy="${i}"
+           class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
+           <span data-copy-label="${i}">Copy link</span>
+        </button>
+      </div>
+    </article>
+  `).join('');
+
+  const urlSlots  = [...document.querySelectorAll('[data-url]')];
+  const openLinks = [...document.querySelectorAll('[data-open]')];
+  const copyBtns  = [...document.querySelectorAll('[data-copy]')];
+
+  function b64(str) {
+    // handle unicode safely
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+
+  function buildUrl(tenant, encoded, params) {
+    const base = `https://${tenant || '<tenant>'}.sociair.io/smm/lead-by-mobile-encoded/${encodeURIComponent(encoded)}`;
+    const qs = new URLSearchParams(params).toString();
+    return qs ? `${base}?${qs}` : base;
+  }
+
+  function render() {
+    const tenant = tenantEl.value.trim().replace(/\.sociair\.io$/i, '');
+    const number = numberEl.value.trim();
+    const hasNumber = number.length > 0;
+
+    const encoded = hasNumber ? b64(number) : '';
+    encodedEl.textContent = encoded || '—';
+    warnEl.classList.toggle('hidden', hasNumber);
+
+    MODES.forEach((m, i) => {
+      const url = hasNumber ? buildUrl(tenant, encoded, m.params) : '';
+      urlSlots[i].textContent = url || 'Enter a number to build this link';
+      if (hasNumber) {
+        openLinks[i].setAttribute('href', url);
+        openLinks[i].classList.remove('pointer-events-none', 'opacity-40');
+        copyBtns[i].disabled = false;
+        copyBtns[i].classList.remove('opacity-40', 'pointer-events-none');
+      } else {
+        openLinks[i].removeAttribute('href');
+        openLinks[i].classList.add('pointer-events-none', 'opacity-40');
+        copyBtns[i].disabled = true;
+        copyBtns[i].classList.add('opacity-40', 'pointer-events-none');
+      }
+    });
+  }
+
+  copyBtns.forEach((btn, i) => {
+    btn.addEventListener('click', async () => {
+      const url = urlSlots[i].textContent;
+      const label = document.querySelector(`[data-copy-label="${i}"]`);
+      try {
+        await navigator.clipboard.writeText(url);
+        label.textContent = 'Copied';
+        setTimeout(() => (label.textContent = 'Copy link'), 1400);
+      } catch {
+        label.textContent = 'Press Ctrl+C';
+      }
+    });
+  });
+
+  tenantEl.addEventListener('input', render);
+  numberEl.addEventListener('input', render);
+  render();
+</script>
+</body>
+</html>
