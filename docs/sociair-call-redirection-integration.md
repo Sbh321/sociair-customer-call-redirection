@@ -27,7 +27,7 @@ https://<your-tenant>.<base-domain>/smm/lead-by-mobile-encoded/<ENCODED_MOBILE>?
 
 The mobile number is Base64-encoded so it can be passed cleanly inside a URL.
 
-**Example:** mobile `9843348818` → Base64 `OTg0MzM0ODgxOA==`
+**Example:** mobile `9849123456` → Base64 `OTg0MzM0ODgxOA==`
 
 So a full URL on the `bank` tenant looks like:
 
@@ -73,6 +73,14 @@ Opens the **customer detail page only** — no call is placed. Best for a "View 
 
 ---
 
+## Agent status requirement for calling
+
+Placing a call (`action=call`) requires the agent (the person clicking the link) to be **online** in Sociair's call system. This is handled automatically: if the agent is currently offline, paused, or on a break, Sociair switches them to **Online** first, then proceeds with the call once the status change succeeds. There's nothing to configure — this always happens for both call modes (1 and 2).
+
+If the agent is already online, nothing extra happens — the call proceeds as normal.
+
+---
+
 ## Integration guide
 
 Integrating is two steps: **(1) Base64-encode the mobile number**, then **(2) build the link / button**.
@@ -83,20 +91,20 @@ Use whatever language powers your customer page. Below are the most common.
 
 **JavaScript (browser)**
 ```javascript
-const mobile = "9843348818";
+const mobile = "9849123456";
 const encoded = btoa(mobile); // "OTg0MzM0ODgxOA=="
 ```
 
 **PHP**
 ```php
-$mobile  = "9843348818";
+$mobile  = "9849123456";
 $encoded = base64_encode($mobile); // "OTg0MzM0ODgxOA=="
 ```
 
 **Python**
 ```python
 import base64
-mobile  = "9843348818"
+mobile  = "9849123456"
 encoded = base64.b64encode(mobile.encode()).decode()  # "OTg0MzM0ODgxOA=="
 ```
 
@@ -148,9 +156,9 @@ function sociairUrl(mobile, { call = false, detail = true } = {}) {
 }
 
 // Examples
-sociairUrl("9843348818");                        // view detail only
-sociairUrl("9843348818", { call: true });        // open detail + call
-sociairUrl("9843348818", { call: true, detail: false }); // call from home page
+sociairUrl("9849123456");                        // view detail only
+sociairUrl("9849123456", { call: true });        // open detail + call (auto-online if offline)
+sociairUrl("9849123456", { call: true, detail: false }); // call from home page (auto-online if offline)
 ```
 
 **PHP**
@@ -177,6 +185,7 @@ function sociairUrl($mobile, $call = false, $detail = true, $tenant = "bank", $b
 - **URL-encode the Base64 value.** Base64 output can contain `+`, `/`, and `=`. To be safe across all browsers and servers, wrap the encoded value with `encodeURIComponent` / `rawurlencode` as shown above before placing it in the URL.
 - **`target="_blank"`** opens Sociair in a new tab so your agents keep your own CRM open alongside it. Drop it if you prefer same-tab navigation.
 - **Default behavior** (no query params) is always "view detail only" — calling never happens unless you add `action=call`.
+- **Agent must be online to call.** Sociair handles this automatically: if the agent is offline, it switches them to Online before placing the call. See [Agent status requirement for calling](#agent-status-requirement-for-calling).
 
 ---
 
@@ -189,4 +198,6 @@ Base URL:   https://<tenant>.<base-domain>/smm/lead-by-mobile-encoded/<base64-mo
 Mode 1  →  ?action=call&detail=false   Call from home page
 Mode 2  →  ?action=call                Open detail + call
 Mode 3  →  (no params)                 Open detail only
+
+Modes 1 and 2 auto-switch the agent to Online first if they're currently offline.
 ```

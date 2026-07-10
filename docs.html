@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sociair Integration Docs</title>
+<script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+  tailwind.config = { darkMode: 'class' };
+  // set initial theme before paint to avoid flash
+  (function () {
+    var stored = null;
+    try { stored = localStorage.getItem('sociair-link-builder:theme'); } catch (e) {}
+    var isDark = stored
+      ? stored === 'dark'
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if (isDark) document.documentElement.classList.add('dark');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .grid-bg {
+    background-image: radial-gradient(rgba(148,163,184,0.18) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .dark .grid-bg {
+    background-image: radial-gradient(rgba(148,163,184,0.10) 1px, transparent 1px);
+  }
+
+  /* Bring the rendered markdown in line with the link builder's look */
+  .prose :where(code):not(:where(pre *)) {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    background: rgb(241 245 249);
+    padding: 0.15em 0.4em;
+    border-radius: 0.35em;
+    font-weight: 500;
+  }
+  .dark .prose :where(code):not(:where(pre *)) {
+    background: rgb(30 41 59);
+    color: rgb(226 232 240);
+  }
+  .prose :where(code):not(:where(pre *))::before,
+  .prose :where(code):not(:where(pre *))::after {
+    content: "";
+  }
+  .prose pre {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    background: rgb(15 23 42) !important;
+    border-radius: 0.75rem;
+  }
+  .prose pre code { background: transparent; padding: 0; }
+  .prose table {
+    display: block;
+    overflow-x: auto;
+    border-radius: 0.75rem;
+    border: 1px solid rgb(226 232 240);
+  }
+  .dark .prose table { border-color: rgb(51 65 85); }
+  .prose thead { background: rgb(248 250 252); }
+  .dark .prose thead { background: rgb(30 41 59); }
+  .prose a { color: rgb(37 99 235); text-decoration: none; font-weight: 500; }
+  .dark .prose a { color: rgb(96 165 250); }
+  .prose a:hover { text-decoration: underline; }
+  .prose hr { border-color: rgb(226 232 240); }
+  .dark .prose hr { border-color: rgb(51 65 85); }
+</style>
+</head>
+<body class="grid-bg min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
+
+  <div class="mx-auto max-w-3xl px-5 py-10 sm:py-14">
+
+    <!-- Header -->
+    <header class="mb-6 flex items-start justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:ring-blue-900">
+          <span class="h-1.5 w-1.5 rounded-full bg-blue-600 dark:bg-blue-400"></span>
+          Sociair integration &middot; docs
+        </div>
+        <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Integration Docs</h1>
+        <p class="mt-2 max-w-xl text-slate-600 dark:text-slate-400">
+          Customer lookup &amp; call redirection &mdash; link format, modes, and how to integrate it.
+        </p>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <a href="index.html" title="Back to Link Builder" aria-label="Back to Link Builder"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M11 18l-6-6 6-6"/>
+          </svg>
+          <span class="hidden sm:inline">Link Builder</span>
+        </a>
+
+        <!-- Theme toggle -->
+        <button id="themeToggle" aria-label="Toggle dark mode"
+          class="shrink-0 rounded-lg border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800">
+          <!-- sun (shown in dark mode, click to go light) -->
+          <svg class="hidden h-5 w-5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 3v2.5M12 18.5V21M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M3 12h2.5M18.5 12H21M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/>
+          </svg>
+          <!-- moon (shown in light mode, click to go dark) -->
+          <svg class="block h-5 w-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 1020.354 15.354z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- File bar -->
+    <section class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex min-w-0 items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 3v5a1 1 0 001 1h5"/>
+          <path d="M6 3h8l5 5v12a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1z"/>
+        </svg>
+        <code id="fileName" class="mono truncate">docs/sociair-call-redirection-integration.md</code>
+      </div>
+      <a id="downloadBtn" href="docs/sociair-call-redirection-integration.md" download="sociair-call-redirection-integration.md"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 dark:focus:ring-offset-slate-900">
+        Download .md
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/>
+        </svg>
+      </a>
+    </section>
+
+    <!-- Rendered markdown -->
+    <article id="content" class="prose prose-slate max-w-none rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-colors dark:prose-invert dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+      <p class="text-slate-400">Loading docs&hellip;</p>
+    </article>
+
+    <footer class="mt-10 text-center text-xs text-slate-400 dark:text-slate-500">
+      Rendered from <code class="mono">docs/sociair-call-redirection-integration.md</code>
+    </footer>
+  </div>
+
+  <!--
+    Fallback copy of the markdown, used only when fetch() can't load the file directly
+    (e.g. this page was opened via file:// instead of served over http/https, which
+    browsers block with a CORS error). Keep this in sync with docs/sociair-call-redirection-integration.md.
+  -->
+  <script type="text/plain" id="docSource">
+# Sociair — Customer Lookup & Call Redirection
+
+## Overview
+
+Sociair is a CRM and call-center platform. If your business already runs an in-house CRM or customer management system, your team doesn't need to switch tools to look up or call a customer in Sociair.
+
+Instead, you embed a single link — usually behind a button — directly on your own customer pages. When someone clicks it, Sociair opens on your tenant, finds the customer by their phone number, and then either **shows the customer's detail**, **starts a call**, or **does both**, depending on the link you use.
+
+This works as long as a customer with that phone number **already exists** in your Sociair tenant.
+
+---
+
+## How it works
+
+Every link points to one route on your tenant subdomain:
+
+```
+https://<your-tenant>.<base-domain>/smm/lead-by-mobile-encoded/<ENCODED_MOBILE>?<options>
+```
+
+| Part | Meaning | Example |
+|------|---------|---------|
+| `<your-tenant>` | Your Sociair subdomain | `bank` |
+| `<base-domain>` | The Sociair domain your tenant is hosted on — `sociair.io` by default, but can differ for white-labeled or region-specific deployments | `sociair.io` |
+| `<ENCODED_MOBILE>` | The customer's mobile number, **Base64-encoded** | `OTg0MzM0ODgxOA==` |
+| `<options>` | Query parameters that control the behavior | `?action=call&detail=false` |
+
+The mobile number is Base64-encoded so it can be passed cleanly inside a URL.
+
+**Example:** mobile `9849123456` → Base64 `OTg0MzM0ODgxOA==`
+
+So a full URL on the `bank` tenant looks like:
+
+```
+https://bank.sociair.io/smm/lead-by-mobile-encoded/OTg0MzM0ODgxOA==
+```
+
+---
+
+## The three modes
+
+The query parameters decide what Sociair does after it finds the customer.
+
+### 1. Call from the home page (no detail page)
+
+```
+https://bank.sociair.io/smm/lead-by-mobile-encoded/OTg0MzM0ODgxOA==?action=call&detail=false
+```
+
+Stays on the Sociair home page and **immediately starts a call** to the customer. Best when your agents just want to dial without navigating away.
+
+### 2. Open the detail page and call
+
+```
+https://bank.sociair.io/smm/lead-by-mobile-encoded/OTg0MzM0ODgxOA==?action=call
+```
+
+Opens the **customer detail page** and **starts a call** at the same time. Best when an agent needs the customer's context while on the call.
+
+### 3. Just view the detail page
+
+```
+https://bank.sociair.io/smm/lead-by-mobile-encoded/OTg0MzM0ODgxOA==
+```
+
+Opens the **customer detail page only** — no call is placed. Best for a "View in Sociair" button.
+
+| Mode | `action` | `detail` | Result |
+|------|----------|----------|--------|
+| 1 | `call` | `false` | Call from home page, no detail view |
+| 2 | `call` | *(omitted)* | Open detail page **and** call |
+| 3 | *(omitted)* | *(omitted)* | Open detail page only |
+
+---
+
+## Agent status requirement for calling
+
+Placing a call (`action=call`) requires the agent (the person clicking the link) to be **online** in Sociair's call system. This is handled automatically: if the agent is currently offline, paused, or on a break, Sociair switches them to **Online** first, then proceeds with the call once the status change succeeds. There's nothing to configure — this always happens for both call modes (1 and 2).
+
+If the agent is already online, nothing extra happens — the call proceeds as normal.
+
+---
+
+## Integration guide
+
+Integrating is two steps: **(1) Base64-encode the mobile number**, then **(2) build the link / button**.
+
+### Step 1 — Base64-encode the mobile number
+
+Use whatever language powers your customer page. Below are the most common.
+
+**JavaScript (browser)**
+```javascript
+const mobile = "9849123456";
+const encoded = btoa(mobile); // "OTg0MzM0ODgxOA=="
+```
+
+**PHP**
+```php
+$mobile  = "9849123456";
+$encoded = base64_encode($mobile); // "OTg0MzM0ODgxOA=="
+```
+
+**Python**
+```python
+import base64
+mobile  = "9849123456"
+encoded = base64.b64encode(mobile.encode()).decode()  # "OTg0MzM0ODgxOA=="
+```
+
+### Step 2 — Build the link / button
+
+Replace `bank` with your own tenant subdomain. Replace `sociair.io` with your own base domain if you're on a white-labeled or region-specific deployment.
+
+**Plain HTML button (just view detail)**
+```html
+<a href="https://bank.sociair.io/smm/lead-by-mobile-encoded/OTg0MzM0ODgxOA=="
+   target="_blank" rel="noopener">
+  View in Sociair
+</a>
+```
+
+**Call from home page**
+```html
+<a href="https://bank.sociair.io/smm/lead-by-mobile-encoded/OTg0MzM0ODgxOA==?action=call&detail=false"
+   target="_blank" rel="noopener">
+  Call customer
+</a>
+```
+
+**Open detail and call**
+```html
+<a href="https://bank.sociair.io/smm/lead-by-mobile-encoded/OTg0MzM0ODgxOA==?action=call"
+   target="_blank" rel="noopener">
+  Open & call
+</a>
+```
+
+### Building the URL dynamically
+
+When the number comes from your own database, build the URL on the fly:
+
+**JavaScript**
+```javascript
+const TENANT      = "bank";
+const BASE_DOMAIN = "sociair.io"; // change if you're on a white-labeled domain
+const BASE        = `https://${TENANT}.${BASE_DOMAIN}/smm/lead-by-mobile-encoded`;
+
+function sociairUrl(mobile, { call = false, detail = true } = {}) {
+  const encoded = encodeURIComponent(btoa(mobile)); // URL-safe
+  const params  = new URLSearchParams();
+  if (call) params.set("action", "call");
+  if (!detail) params.set("detail", "false");
+  const qs = params.toString();
+  return qs ? `${BASE}/${encoded}?${qs}` : `${BASE}/${encoded}`;
+}
+
+// Examples
+sociairUrl("9849123456");                        // view detail only
+sociairUrl("9849123456", { call: true });        // open detail + call (auto-online if offline)
+sociairUrl("9849123456", { call: true, detail: false }); // call from home page (auto-online if offline)
+```
+
+**PHP**
+```php
+function sociairUrl($mobile, $call = false, $detail = true, $tenant = "bank", $baseDomain = "sociair.io") {
+    $encoded = rawurlencode(base64_encode($mobile));
+    $base    = "https://{$tenant}.{$baseDomain}/smm/lead-by-mobile-encoded/{$encoded}";
+
+    $params = [];
+    if ($call)   $params["action"] = "call";
+    if (!$detail) $params["detail"] = "false";
+
+    return $params ? $base . "?" . http_build_query($params) : $base;
+}
+```
+
+---
+
+## Requirements & notes
+
+- **The customer must already exist** in your Sociair tenant for that phone number. If no match is found, Sociair cannot show a detail page or place a call.
+- **Use the same number format stored in Sociair.** Encode the number exactly as it appears in your tenant (including or excluding country code, leading zeros, etc.) so the lookup matches.
+- **An active Sociair session is required.** The person clicking the link should be logged into your tenant. If they aren't, Sociair will prompt them to log in first, then continue to the requested action.
+- **URL-encode the Base64 value.** Base64 output can contain `+`, `/`, and `=`. To be safe across all browsers and servers, wrap the encoded value with `encodeURIComponent` / `rawurlencode` as shown above before placing it in the URL.
+- **`target="_blank"`** opens Sociair in a new tab so your agents keep your own CRM open alongside it. Drop it if you prefer same-tab navigation.
+- **Default behavior** (no query params) is always "view detail only" — calling never happens unless you add `action=call`.
+- **Agent must be online to call.** Sociair handles this automatically: if the agent is offline, it switches them to Online before placing the call. See [Agent status requirement for calling](#agent-status-requirement-for-calling).
+
+---
+
+## Quick reference
+
+```
+Base URL:   https://<tenant>.<base-domain>/smm/lead-by-mobile-encoded/<base64-mobile>
+            (base-domain defaults to sociair.io)
+
+Mode 1  →  ?action=call&detail=false   Call from home page
+Mode 2  →  ?action=call                Open detail + call
+Mode 3  →  (no params)                 Open detail only
+
+Modes 1 and 2 auto-switch the agent to Online first if they're currently offline.
+```
+</script>
+
+<script>
+  const themeBtn = document.getElementById('themeToggle');
+  const contentEl = document.getElementById('content');
+  const docSourceEl = document.getElementById('docSource');
+  const THEME_KEY = 'sociair-link-builder:theme';
+  const MD_FILE = 'docs/sociair-call-redirection-integration.md';
+
+  themeBtn.addEventListener('click', () => {
+    const isDark = document.documentElement.classList.toggle('dark');
+    try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
+  });
+
+  function renderMarkdown(markdown) {
+    contentEl.innerHTML = marked.parse(markdown);
+  }
+
+  fetch(MD_FILE)
+    .then((res) => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.text();
+    })
+    .then(renderMarkdown)
+    .catch(() => {
+      // fetch() of local files is blocked by CORS when this page is opened via file://
+      // instead of served over http/https — fall back to the copy embedded above so
+      // the docs still render.
+      if (docSourceEl && docSourceEl.textContent.trim()) {
+        renderMarkdown(docSourceEl.textContent);
+      } else {
+        contentEl.innerHTML = `
+          <p class="text-rose-600 dark:text-rose-400">Couldn't load the docs.</p>
+          <p>Use the <span class="mono">Download .md</span> button above, or
+            <a href="${MD_FILE}">open the raw markdown file directly</a>.
+          </p>
+        `;
+      }
+    });
+</script>
+</body>
+</html>

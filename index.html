@@ -9,9 +9,12 @@
   tailwind.config = { darkMode: 'class' };
   // set initial theme before paint to avoid flash
   (function () {
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      document.documentElement.classList.add('dark');
-    }
+    var stored = null;
+    try { stored = localStorage.getItem('sociair-link-builder:theme'); } catch (e) {}
+    var isDark = stored
+      ? stored === 'dark'
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if (isDark) document.documentElement.classList.add('dark');
   })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -50,19 +53,30 @@
         </p>
       </div>
 
-      <!-- Theme toggle -->
-      <button id="themeToggle" aria-label="Toggle dark mode"
-        class="shrink-0 rounded-lg border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800">
-        <!-- sun (shown in dark mode, click to go light) -->
-        <svg class="hidden h-5 w-5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="4"/>
-          <path d="M12 3v2.5M12 18.5V21M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M3 12h2.5M18.5 12H21M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/>
-        </svg>
-        <!-- moon (shown in light mode, click to go dark) -->
-        <svg class="block h-5 w-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 1020.354 15.354z"/>
-        </svg>
-      </button>
+      <div class="flex shrink-0 items-center gap-2">
+        <a href="docs.html" title="Integration docs" aria-label="Integration docs"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 3v5a1 1 0 001 1h5"/>
+            <path d="M6 3h8l5 5v12a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1z"/>
+          </svg>
+          <span class="hidden sm:inline">Docs</span>
+        </a>
+
+        <!-- Theme toggle -->
+        <button id="themeToggle" aria-label="Toggle dark mode"
+          class="shrink-0 rounded-lg border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800">
+          <!-- sun (shown in dark mode, click to go light) -->
+          <svg class="hidden h-5 w-5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 3v2.5M12 18.5V21M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M3 12h2.5M18.5 12H21M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/>
+          </svg>
+          <!-- moon (shown in light mode, click to go dark) -->
+          <svg class="block h-5 w-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 1020.354 15.354z"/>
+          </svg>
+        </button>
+      </div>
     </header>
 
     <!-- Builder -->
@@ -72,8 +86,10 @@
         <div>
           <label for="tenant" class="block text-sm font-medium text-slate-700 dark:text-slate-300">Tenant</label>
           <div class="mt-1.5 flex rounded-lg ring-1 ring-inset ring-slate-300 focus-within:ring-2 focus-within:ring-blue-600 dark:ring-slate-700">
+            <button id="protocolToggle" type="button" title="Toggle http/https for all generated links"
+              class="mono shrink-0 rounded-l-lg border-r border-slate-200 bg-slate-50 px-2 text-sm text-slate-500 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700">https://</button>
             <input id="tenant" type="text" value="bank" autocomplete="off"
-              class="mono w-full min-w-0 flex-1 rounded-l-lg border-0 bg-transparent px-3 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100" />
+              class="mono w-full min-w-0 flex-1 border-0 bg-transparent px-3 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100" />
             <span class="mono inline-flex items-center border-l border-slate-200 pl-2 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500">.</span>
             <input id="baseDomain" type="text" value="sociair.io" autocomplete="off" spellcheck="false" placeholder="sociair.io"
               class="mono w-28 rounded-r-lg border-0 bg-transparent py-2.5 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none dark:text-slate-200" />
@@ -112,9 +128,32 @@
   const warnEl    = document.getElementById('warn');
   const modesEl   = document.getElementById('modes');
   const themeBtn  = document.getElementById('themeToggle');
+  const protocolBtn = document.getElementById('protocolToggle');
+
+  const THEME_KEY  = 'sociair-link-builder:theme';
+  const VALUES_KEY = 'sociair-link-builder:values';
+
+  let protocol = 'https';
+
+  function readStorage(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeStorage(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch (e) {
+      // ignore (e.g. storage disabled/full)
+    }
+  }
 
   themeBtn.addEventListener('click', () => {
-    document.documentElement.classList.toggle('dark');
+    const isDark = document.documentElement.classList.toggle('dark');
+    writeStorage(THEME_KEY, isDark ? 'dark' : 'light');
   });
 
   const MODES = [
@@ -143,6 +182,39 @@
       cta: 'View in Sociair',
     },
   ];
+
+  function loadSavedValues() {
+    const raw = readStorage(VALUES_KEY);
+    if (!raw) return;
+    try {
+      const saved = JSON.parse(raw);
+      if (typeof saved.tenant === 'string') tenantEl.value = saved.tenant;
+      if (typeof saved.baseDomain === 'string') baseDomainEl.value = saved.baseDomain;
+      if (typeof saved.number === 'string') numberEl.value = saved.number;
+      if (saved.protocol === 'http' || saved.protocol === 'https') protocol = saved.protocol;
+    } catch (e) {
+      // ignore malformed/legacy stored value
+    }
+  }
+
+  function saveValues() {
+    writeStorage(VALUES_KEY, JSON.stringify({
+      tenant: tenantEl.value,
+      baseDomain: baseDomainEl.value,
+      number: numberEl.value,
+      protocol: protocol,
+    }));
+  }
+
+  loadSavedValues();
+  protocolBtn.textContent = `${protocol}://`;
+
+  protocolBtn.addEventListener('click', () => {
+    protocol = protocol === 'https' ? 'http' : 'https';
+    protocolBtn.textContent = `${protocol}://`;
+    saveValues();
+    render();
+  });
 
   modesEl.innerHTML = MODES.map((m, i) => `
     <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900">
@@ -185,7 +257,9 @@
   }
 
   function buildUrl(tenant, baseDomain, encoded, params) {
-    const base = `https://${tenant || '<tenant>'}.${baseDomain || '<domain>'}/smm/lead-by-mobile-encoded/${encodeURIComponent(encoded)}`;
+    const domain = baseDomain || '<domain>';
+    const host = tenant ? `${tenant}.${domain}` : domain;
+    const base = `${protocol}://${host}/smm/lead-by-mobile-encoded/${encodeURIComponent(encoded)}`;
     const qs = new URLSearchParams(params).toString();
     return qs ? `${base}?${qs}` : base;
   }
@@ -231,9 +305,14 @@
     });
   });
 
-  tenantEl.addEventListener('input', render);
-  baseDomainEl.addEventListener('input', render);
-  numberEl.addEventListener('input', render);
+  function handleInput() {
+    saveValues();
+    render();
+  }
+
+  tenantEl.addEventListener('input', handleInput);
+  baseDomainEl.addEventListener('input', handleInput);
+  numberEl.addEventListener('input', handleInput);
   render();
 </script>
 </body>
